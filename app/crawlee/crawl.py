@@ -208,26 +208,24 @@ async def crawlpage(train_number: int):
         browser_type="chromium"
     )
 
+    scraped_result = None
+
     @crawler.router.default_handler
     async def request_handler(
         context: PlaywrightCrawlingContext,
     ) -> None:
-
+        nonlocal scraped_result
         context.log.info(
             f"Processing {context.request.url}"
         )
 
-        result = await parse_train_page(
+        scraped_result = await parse_train_page(
             context.page
         )
 
-        await context.push_data(result)
-
     await crawler.run([
-        f"{os.getenv('ScrapeURL')}{train_number}"
+        f"{os.getenv('SCRAPE_INFO_URL')}{train_number}"
     ])
 
-    data = await crawler.get_data()
-    if not data.items:
-        return None
-    return data.items[0]
+    return scraped_result
+

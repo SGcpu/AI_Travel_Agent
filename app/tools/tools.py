@@ -1,14 +1,20 @@
+import os
 from typing import Dict
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field
 from app.cache.cache import train_cache
 from app.crawlee.crawl import crawlpage
+from app.crawlee.live_train import live_train_status
 from pydantic import BaseModel, Field
 from typing import List, Dict, Optional
-
-
 from typing import Literal
 from pydantic import BaseModel
+from tavily import TavilyClient
+
+tavily = TavilyClient(
+    api_key=os.getenv("TAVILY_API_KEY")
+)
+
 
 
 Day = Literal[
@@ -84,13 +90,78 @@ class TrainNumberInput(BaseModel):
         description="The 5-digit Indian Railways train number (e.g., '12952', '12010')."
     )
 
-# class LiveStatusInput(BaseModel):
-#     train_number: str = Field(description="The 5-digit train number.")
-#     stn_code: str = Field(description="The station code to check the status or arrival estimation for.")
+class CurrentStation(BaseModel):
+    name: str
+    delay_minutes: Optional[int]
+    state: str
+
+
+class LiveStationStatus(BaseModel):
+    station_name: str
+
+    distance_km: Optional[int]
+
+    actual_arrival: Optional[str]
+    scheduled_arrival: Optional[str]
+
+    actual_departure: Optional[str]
+    scheduled_departure: Optional[str]
+
+    delay_minutes: Optional[int]
+
+    platform: Optional[int]
+
+    halt_time: Optional[str]
+
+    status: str
+    # passed
+    # current
+    # upcoming
+    # destination
+
+
+class LiveTrainStatus(BaseModel):
+    overall_delay_minutes: int
+
+    last_crossed_station: Optional[str]
+    last_crossed_time: Optional[str]
+
+    status_updated: str
+
+    journey_date: str
+
+    current_station: Optional[CurrentStation]
+
+    stations: List[LiveStationStatus]
+
+class TrainInfoToolResponse(BaseModel):
+    success: bool
+    train: TrainInfo
+
+
+class LiveStatusToolResponse(BaseModel):
+    success: bool
+    status: LiveTrainStatus
+
+# will use this in the future if required.
+class LiveStatusSummary(BaseModel):
+    train_number: str
+
+    current_station: str
+
+    overall_delay_minutes: int
+
+    last_crossed_station: Optional[str]
+
+    next_station: Optional[str]
+
+    destination_station: Optional[str]
+
+    expected_delay_at_destination: Optional[int]
 
 
 @tool("get_train_info", args_schema=TrainNumberInput)
-async def get_train_info(train_number: str) -> TrainInfo:
+async def get_train_info(train_number: str) -> TrainInfoToolResponse:
     """
         Use this function to extract the information of the train using the train number given by the user
         the of this tool will be a properly formatted dict.
@@ -99,7 +170,7 @@ async def get_train_info(train_number: str) -> TrainInfo:
     cached_data = train_cache.get(cache_key)
 
     if cached_data is not None:
-        return TrainInfo.model_validate(cached_data)
+        return TrainInfoToolResponse(success=True, train=TrainInfo.model_validate(cached_data))
     
     extracted_data = await crawlpage(int(train_number))
     
@@ -107,44 +178,47 @@ async def get_train_info(train_number: str) -> TrainInfo:
         raise ValueError(f"Could not retrieve information for train number {train_number}")
 
     train_cache.set(cache_key, extracted_data, tier="mid")
-    return TrainInfo.model_validate(extracted_data)
+    return TrainInfoToolResponse(success=True, train=TrainInfo.model_validate(extracted_data))
 
 
 
-# @tool("check_live_status", args_schema=LiveStatusInput)
-# async def check_live_status(train_number: str, stn_code: str) -> dict:
-#     """Checks the real-time running status, delays, and last departed station using the live slug."""
-#     cache_key = f"live_status:{train_number}"
-#     cached_data = train_cache.get(cache_key)
+@tool("check_live_status", args_schema=TrainNumberInput)
+async def check_live_status(train_number: str) -> LiveStatusToolResponse:
+    """Checks the real-time running status, delays, and last departed station"""
+    cache_key = f"live_status:{train_number}"
+    cached_data = train_cache.get(cache_key)
     
-#     if cached_data:
-#         return {"source": "cache", "data": cached_data}
+    if cached_data:
+        return LiveStatusToolResponse(success=True, status=LiveTrainStatus.model_validate(cached_data))
 
-#     # Targeted scraping configuration for ixigo.com/trains/train-running-status
-#     live_scraped_status = {
-#         "train_number": train_number,
-#         "current_station": "RTM",
-#         "status": "Running late by 10 minutes",
-#         "last_updated": "Just now",
-#         "estimated_arrival_at_target": f"Expected at {stn_code} within 3 hours"
-#     }
     
-#     # Save to high-volatility tier cache (2 minutes TTL)
-#     train_cache.set(cache_key, live_scraped_status, tier="high")
-#     return {"source": "live_scraper", "data": live_scraped_status}
+    live_scraped_status = await live_train_status(int(train_number))
+    if not live_scraped_status:
+        raise ValueError(f"Could not retrieve live status for train number {train_number}")
+ 
+    train_cache.set(cache_key, live_scraped_status, tier="high")
+    return LiveStatusToolResponse(success=True, status=LiveTrainStatus.model_validate(live_scraped_status))
+
+
+@tool
+def web_search(query: str)->str:
+    """
+        Search the Web for the train number if the user hasn't given it and has given the train name.
+    """
+    print("Web search tool starting...")
+    search_results = tavily.search(
+        query=query,
+        max_results=5
+    )
+    final_results = []
+    
+    for r in search_results['results']:
+        final_results.append(
+            f"Title: {r['title']}\nURL:{r['url']}\nSnippet:{r['content'][:300]}\n"
+        )
+    print("Web search tool task done! shutting down....")
+    print("Final search results:", final_results)
+    return "\n-----\n".join(final_results)
 
 # Gather tools into a list for agent registration
-all_train_tools = [get_train_info]
-
-# # got this error after ur update: 
-# {
-#     "detail": "app.tools.tools.TrainInfo() argument after ** must be a mapping, not NoneType"
-# } 
-# whats the fix for this? answer: The error indicates that the data being passed to create an instance of TrainInfo is None, which means that the crawlpage function may not be returning the expected data. To fix this, you should ensure that the crawlpage function is correctly fetching and returning the train information in the expected format. You can add error handling to check if the extracted_data is None before trying to create an instance of TrainInfo. If it is None, you can raise an appropriate exception or return a default response indicating that the train information could not be retrieved. Here's an example of how you can implement this check:
-# ```python
-# extracted_data = await crawlpage(int(train_number))
-# if extracted_data is None:
-#     raise ValueError(f"Could not retrieve information for train number {train_number}")
-# train_cache.set(cache_key, extracted_data, tier="low")
-# return TrainInfo(**extracted_data)
-# This way, you can handle cases where the crawlpage function fails to fetch the data and provide a clear error message.
+all_train_tools = [get_train_info, check_live_status, web_search]
