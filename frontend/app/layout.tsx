@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AI Travel Agent | Indian Railways",
-  description: "Your AI companion for Indian Railways - Train Routes, Live Status & Delays",
+  title: "TrackMind | Rail & Air Travel Agent",
+  description: "Your AI travel companion for Indian Railways, live flight status, airport codes, and Air India policies",
 };
 
 export default function RootLayout({

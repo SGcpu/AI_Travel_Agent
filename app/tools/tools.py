@@ -10,6 +10,7 @@ from typing import List, Dict, Optional
 from typing import Literal
 from pydantic import BaseModel
 from tavily import TavilyClient
+from datetime import datetime
 
 tavily = TavilyClient(
     api_key=os.getenv("TAVILY_API_KEY")
@@ -27,6 +28,10 @@ Day = Literal[
     "Sat",
 ]
 
+class FlightSearchInput(BaseModel):
+    origin: str = Field(description="3-letter airport code for departure city (e.g., 'BOM', 'DEL', 'NMI').")
+    destination: str = Field(description="3-letter airport code for destination city (e.g., 'BHO', 'MAA').")
+    travel_date: str = Field(description="Date of travel in DDMMYYYY format. Example: 17th June 2026 becomes '17062026'.")
 
 class SourceStation(BaseModel):
     code: str
@@ -177,7 +182,7 @@ async def get_train_info(train_number: str) -> TrainInfoToolResponse:
     if not extracted_data:
         raise ValueError(f"Could not retrieve information for train number {train_number}")
 
-    train_cache.set(cache_key, extracted_data, tier="mid")
+    train_cache.set(cache_key, extracted_data, tier="low")
     return TrainInfoToolResponse(success=True, train=TrainInfo.model_validate(extracted_data))
 
 
@@ -220,5 +225,18 @@ def web_search(query: str)->str:
     print("Final search results:", final_results)
     return "\n-----\n".join(final_results)
 
+@tool
+def get_current_time() -> str:
+    """Use this tool to get the current time and date."""
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+# @tool("search_flights", args_schema=FlightSearchInput)
+# async def search_flights(origin: str, destination: str, travel_date: str) -> FlightSearchResponse:
+#     """Search for available flights between the specified origin and destination on the given date."""
+#     # Implementation for flight search would go here
+#     pass
+
+
 # Gather tools into a list for agent registration
-all_train_tools = [get_train_info, check_live_status, web_search]
+all_train_tools = [get_train_info, check_live_status, web_search, get_current_time]

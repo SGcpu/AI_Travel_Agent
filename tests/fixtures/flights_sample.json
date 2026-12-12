@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "flight_date": "2026-12-04",
+      "flight_status": "active",
+      "departure": {
+        "airport": "Chhatrapati Shivaji Maharaj International",
+        "iata": "BOM",
+        "terminal": "2",
+        "gate": "45A",
+        "delay": 15,
+        "scheduled": "2026-12-04T14:30:00+00:00",
+        "estimated": "2026-12-04T14:45:00+00:00",
+        "actual": "2026-12-04T14:45:00+00:00"
+      },
+      "arrival": {
+        "airport": "Indira Gandhi International",
+        "iata": "DEL",
+        "terminal": "3",
+        "gate": "12",
+        "delay": 10,
+        "scheduled": "2026-12-04T16:45:00+00:00",
+        "estimated": "2026-12-04T16:55:00+00:00",
+        "actual": null
+      },
+      "airline": {
+        "name": "Air India",
+        "iata": "AI"
+      },
+      "flight": {
+        "number": "864",
+        "iata": "AI864"
+      }
+    }
+  ]
+}

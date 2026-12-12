@@ -105,12 +105,12 @@ with st.sidebar:
         """
 ### Example Questions
 
+- Check live status of flight AI864
+- Air India hand baggage weight limit
+- Denied boarding compensation rules
 - What is train 22225?
 - Show route of train 11301
-- Is train 11301 running late?
-- Check live status of train 22225
-- Which station is train 11301 currently at?
-- When will train 11301 reach Bengaluru?
+- Live status of train 22225
 """
     )
 
@@ -128,10 +128,10 @@ with st.sidebar:
 # HEADER
 # ==========================================================
 
-st.title("🚆 Indian Railways AI Assistant")
+st.title("🚆✈️ TrackMind AI Travel Assistant")
 
 st.caption(
-    "Powered by FastAPI, LangGraph, LangChain, Playwright, and Live Train Data"
+    "Powered by FastAPI, LangGraph, Gemini, Playwright, Aviationstack & Air India Policy RAG"
 )
 
 # ==========================================================
@@ -152,7 +152,7 @@ for message in st.session_state.messages:
 # ==========================================================
 
 prompt = st.chat_input(
-    "Ask about train routes, schedules, stations, delays, and live running status..."
+    "Ask about trains, flights (e.g. AI864), airport codes, or Air India policies..."
 )
 
 # ==========================================================

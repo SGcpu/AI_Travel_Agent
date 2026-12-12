@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "airport_name": "Chhatrapati Shivaji Maharaj International",
+      "iata_code": "BOM",
+      "icao_code": "VABB",
+      "city_iata_code": "BOM",
+      "country_name": "India",
+      "timezone": "Asia/Kolkata"
+    },
+    {
+      "airport_name": "Indira Gandhi International",
+      "iata_code": "DEL",
+      "icao_code": "VIDP",
+      "city_iata_code": "DEL",
+      "country_name": "India",
+      "timezone": "Asia/Kolkata"
+    }
+  ]
+}

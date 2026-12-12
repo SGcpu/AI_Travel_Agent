@@ -141,8 +141,24 @@ Thumbs.db
 # Custom specific
 STORAGE_DIR/
 playwright-traces/
-
 plan.md
+PROJECT_CONTEXT.md
 storage/
+cache_storage/
+app/rag/storage/
+app/crawlee/storage/
+app/cache/cache_storage/
+app/crawlee/flight_status.py
 
-cache_storage
+# Secrets & generated artifacts
+.env.*
+!.env.example
+*.pkl
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend build / deps
+node_modules/
+.next/
+out/
